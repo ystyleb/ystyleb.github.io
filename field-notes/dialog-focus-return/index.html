@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where did the keyboard focus go? A dialog return lab</title>
+<style>html{color-scheme:light}body{max-width:52rem;margin:auto;padding:2rem 1.2rem 5rem;font:1.08rem/1.55 system-ui;color:#202e35;background:#fafaf6}h1{font-family:Georgia,serif;font-size:clamp(2rem,6vw,3.4rem);line-height:1.12}button,input,select,textarea{font:inherit;padding:.45rem}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:4px solid #006a89;outline-offset:3px}fieldset,dialog{border:1px solid #9aa7a8;padding:1rem}dialog{max-width:min(32rem,80vw)}dialog::backdrop{background:#18323b99}label{display:block;margin:.75rem 0}textarea{box-sizing:border-box;width:100%}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;border-bottom:1px solid #ccd2cd;padding:.4rem}a{color:#075977}small{color:#485960}ol li{padding-bottom:.3rem}@media print{button,fieldset,dialog{display:none}}</style>
+<main><h1>Where did the keyboard focus go?</h1><p>A short lab for anyone reviewing a preview, picker or help dialog. First practise on two identical controls. Then record what happens when you close a real overlay with the keyboard.</p>
+<h2>1. Try both triggers</h2><p>Tab to either preview button. Press Enter, tab through the dialog, then choose Close or press Escape. Before pressing Tab again, look for the focus outline. Does it return to the particular button you used?</p>
+<button type="button" id="front">Preview front</button> <button type="button" id="back">Preview back</button> <output id="observed" aria-live="polite"></output>
+<dialog id="preview" aria-labelledby="previewHeading"><h3 id="previewHeading">Sample preview</h3><p id="card"></p><label>Temporary note <input aria-label="Practice note" placeholder="Try typing a word"></label><form method="dialog"><button>Close preview</button></form></dialog>
+<h2>2. Record one return trip</h2><p>Name the opening control precisely. “Second image’s preview” is easier to reproduce than “image button.” If the control disappears during the action, write down which nearby remaining control would let the task continue. If no dialog opens, record that outcome separately.</p>
+<form id="notebook"><fieldset><legend>Observation</legend><label>Opening control <input id="trigger" required maxlength="100"></label><label>How you closed it <select id="action"><option>Escape</option><option>Close button</option><option>Completed action</option><option>No dialog opened</option></select></label><label>Where focus landed <input id="landing" required maxlength="120"></label><label>Could you continue? <select id="outcome"><option>Yes</option><option>Only after extra tabs</option><option>Lost track</option><option>Not applicable</option></select></label><button>Add observation</button></fieldset></form>
+<p><button id="undo" disabled>Undo last row</button> <button id="download" disabled>Download notes as text</button></p><table><thead><tr><th>From</th><th>Action</th><th>To</th><th>Continue?</th></tr></thead><tbody id="rows"></tbody></table><p><small>Notes stay in this tab and clear on reload. No account, upload or analytics.</small></p>
+<h2>Practice routes in my projects</h2><p>I’m Winson, the maker of these projects. Pick one task and stop as soon as you have observed a return trip. These are prompts for your own inspection. Controls may differ by viewport or platform.</p>
+<ul><li>Images for chat. Start at the image chooser in <a href="https://emoteresize.com/">Emote Resizer</a>. Cancel the file picker and locate focus before selecting an emote size.</li>
+<li>Image layout. In <a href="https://freeimagemerger.com/">Free Image Merger</a>, begin adding another picture. Compare canceling that file picker with canceling the first one.</li>
+<li>Outfit references. On <a href="https://tryonswap.com/">TryOnSwap</a>, distinguish the model-image control from the garment-image control. Record which you used before canceling a picker.</li>
+<li>Pet artwork. At <a href="https://pawmotif.com/">PawMotif</a>, start choosing a photo for a portrait. After canceling, see whether you can find the next styling choice from your current position.</li>
+<li>Song brief. Explore the song creation entry on <a href="https://songifted.com/">Songifted</a>. Record whether it opens another page, changes the form inline or opens a dialog. Only the last case is a dialog return test.</li>
+<li>Personalized rap. In <a href="https://makeitrap.com/">MakeItRap</a>, try the photo selection entry for a rap video. Cancel before uploading. Name the next control you can reach.</li>
+<li>Game instructions. On <a href="https://streakdle.com/">Streakdle</a>, examine the rules before the timer starts. If they appear inline, record “No dialog opened” and skip the return comparison.</li></ul></main>
+<script>
+const byId = id => document.getElementById(id);
+const samples = {front:"Front of the card: a ticket numbered 12.",back:"Back of the card: keep this ticket for the return visit."};
+const dialog = byId("preview");
+let opener;
+for (const key of Object.keys(samples)) {
+  byId(key).addEventListener("click", event => {
+    opener = event.currentTarget;
+    byId("card").textContent = samples[key];
+    dialog.showModal();
+  });
+}
+dialog.addEventListener("close", () => {
+  opener.focus();
+  byId("observed").textContent = "Focus returned to " + document.activeElement.textContent + ".";
+});
+const notes = [];
+function render() {
+  const body = byId("rows");
+  body.replaceChildren();
+  for (const row of notes) {
+    const tr = document.createElement("tr");
+    for (const value of row) {
+      const td = document.createElement("td");
+      td.textContent = value;
+      tr.append(td);
+    }
+    body.append(tr);
+  }
+  byId("undo").disabled = byId("download").disabled = notes.length === 0;
+}
+byId("notebook").addEventListener("submit", event => {
+  event.preventDefault();
+  const row = ["trigger", "action", "landing", "outcome"].map(id => byId(id).value.trim());
+  if (!row[0] || !row[2]) return;
+  notes.push(row);
+  render();
+  byId("trigger").value = byId("landing").value = "";
+  byId("trigger").focus();
+});
+byId("undo").onclick = () => { notes.pop(); render(); };
+byId("download").onclick = () => {
+  const text = notes.map((r,i) => (i+1)+". "+r[0]+" → "+r[1]+" → "+r[2]+" ("+r[3]+")").join("\n");
+  const url = URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "focus-return-observations.txt";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+</script></html>
