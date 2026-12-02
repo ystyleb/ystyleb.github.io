@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pack a portrait and a song into one offline keepsake | Winson’s field notes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf8f2;color:#222821;font:17px/1.55 system-ui,sans-serif}main{max-width:46rem;margin:auto;padding:3rem 1.25rem}h1,h2{line-height:1.17;font-family:Georgia,serif}h1{font-size:clamp(2.3rem,7vw,3.5rem)}fieldset{margin:1.4rem 0;padding:1.1rem;border:1px solid #a2af9e;border-radius:12px}label{display:block;font-weight:650;margin:.8rem 0 .25rem}input,textarea{width:100%;font:inherit;padding:.5rem;border:1px solid #69786a;border-radius:4px}button{background:#244933;color:white;font:inherit;font-weight:650;padding:.7rem 1rem;border:0;border-radius:6px;cursor:pointer}a{color:#205a41}#status{min-height:1.5em}small{display:block}</style></head>
+<body><main><h1>Pack a portrait and a song into one offline keepsake</h1>
+<p>Make a single HTML card that carries its own artwork, soundtrack and written description. The recipient can read the card without sound and play the audio when ready. Files stay in this browser while you build it.</p>
+<form id="builder"><fieldset><legend>Card contents</legend>
+<label for="title">Card title</label><input id="title" required maxlength="140" placeholder="For Juniper on her adoption day">
+<label for="picture">Portrait or photo</label><input id="picture" type="file" accept="image/jpeg,image/png,image/webp" required>
+<label for="alt">Describe the picture</label><textarea id="alt" required maxlength="900" placeholder="Juniper tilts her head, one white ear catching the window light."></textarea>
+<label for="sound">Soundtrack</label><input id="sound" type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,video/mp4,audio/mp4,audio/ogg" required><small>Use an MP3, WAV, AAC in an MP4/M4A container, or Ogg audio file. The picture and soundtrack together can use up to 20 MiB.</small>
+<label for="words">Lyrics, transcript or a description of the music</label><textarea id="words" rows="4" required maxlength="14000" placeholder="List the spoken or sung words, or describe an instrumental track."></textarea></fieldset>
+<button type="submit">Download the offline card</button><p id="status" role="status" aria-live="polite"></p></form>
+<h2>Check it before sending</h2><ol><li>Open the downloaded file in a browser with the network disconnected. Play the first and last few seconds on the device your recipient uses.</li><li>Mute the track and read the card. Check the names, caption and lyrics. For a visual-only reader, the wording should convey the dedication on its own.</li><li>Send the HTML as a file if the recipient’s service accepts it. Some mail services block HTML attachments and some preview apps disable playback. In that case, send the original image, audio and text directly. Share only media you have permission to give the recipient.</li></ol>
+<h2>Where my example materials come from</h2><p>I’m Winson, the maker of <a href="https://pawmotif.com/">PawMotif</a>, which makes a portrait from a pet photo, <a href="https://songifted.com/">Songifted</a>, which makes personalized songs, and <a href="https://makeitrap.com/">MakeItRap</a>, which offers rap lyrics and rap videos. If you use a video, bring its audio track in one of the supported formats. Your own drawing and voice recording work just as well.</p></main>
+<script>
+'use strict';
+const get=id=>document.getElementById(id);
+const escapeText=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function asData(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('Could not read the selected file.'));r.readAsDataURL(file)})}
+function card(title,caption,transcript,image,audio){
+ if(!/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(image)||!/^data:(audio\/(mpeg|mp3|wav|x-wav|wave|mp4|x-m4a|ogg)|video\/mp4);base64,[a-z0-9+/=]+$/i.test(audio))throw Error('Choose a supported picture and audio format.');
+ return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escapeText(title)+'</title><style>body{max-width:40rem;margin:auto;padding:2rem 1rem;font:18px/1.6 system-ui;color:#232b25;background:#faf8f2}img,audio{display:block;width:100%;height:auto}figure{margin:1rem 0}figcaption,.transcript{white-space:pre-wrap;overflow-wrap:anywhere}h1{line-height:1.15}</style><main><h1>'+escapeText(title)+'</h1><figure><img alt="'+escapeText(caption)+'" src="'+image+'"><figcaption>'+escapeText(caption)+'</figcaption></figure><h2>Listen</h2><audio controls preload="metadata" src="'+audio+'"></audio><h2>Read along</h2><p class="transcript">'+escapeText(transcript)+'</p></main></html>';
+}
+get('builder').addEventListener('submit',async event=>{
+ event.preventDefault();const button=event.currentTarget.querySelector('button');button.disabled=true;
+ try{const files=[get('picture').files[0],get('sound').files[0]];if(files.some(f=>!f||!f.size))throw Error('Choose two nonempty files.');if(files.reduce((n,f)=>n+f.size,0)>20*1024*1024)throw Error('The two files exceed 20 MiB. Choose smaller copies.');
+ const values=['title','alt','words'].map(id=>get(id).value.trim());if(values.some(x=>!x))throw Error('Add a title, picture description and text for the audio.');
+ const media=await Promise.all(files.map(asData));const html=card(...values,...media);const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.download='portrait-and-song.html';a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);get('status').textContent='Card prepared. Open portrait-and-song.html to check it.';
+ }catch(err){get('status').textContent=err.message||'Could not prepare the card.'}finally{button.disabled=false}
+});
+</script></body></html>
