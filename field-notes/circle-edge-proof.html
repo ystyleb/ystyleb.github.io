@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Will the ears fit the avatar?</title>
+<style>*{box-sizing:border-box}body{max-width:48rem;margin:2rem auto;padding:0 1.2rem;color:#232820;background:#fbfaf4;font:17px/1.55 system-ui}h1{font: bold clamp(2rem,6vw,3.5rem)/1.07 Georgia,serif}h2{margin:1.4rem 0 .4rem;font-size:1.25rem}label{display:block;margin:.7rem 0}input,button,textarea,select{font:inherit;max-width:100%;padding:.32rem}textarea{width:100%}a{color:#15543e}output{display:block}canvas{width:min(100%,400px);height:auto;background:#f1eee2}article,fieldset{border:1px solid #a7b09f;padding:1rem;border-radius:.4rem}@media print{button,input[type=file],section.controls{display:none}body{margin:0}}</style>
+<main><h1>Will the ears fit the avatar?</h1><p>Check the difference between a square crop and the circle an avatar frame might show. Start with the sample or load a photo from your device. The photo stays in this tab.</p>
+<label>Local image <input id="file" type="file" accept="image/*"></label>
+<label>Horizontal position <input id="xpos" type="range" min="-50" max="50" value="0"></label>
+<label>Vertical position <input id="ypos" type="range" min="-50" max="50" value="0"></label>
+<label>Zoom <input id="zoom" type="range" min="100" max="220" value="100"></label>
+<label><input id="mask" type="checkbox" checked> Show the area a circular frame hides</label>
+<canvas width="480" height="480" id="board" aria-label="Crop preview"></canvas><output id="status" aria-live="polite"></output>
+<h2>Make the decision at both sizes</h2><p>Place the eye line and the ear tips inside the clear circle. Toggle the mask off: a loose circular crop can leave unwanted clutter in a square thumbnail. For a full outfit use this as a detail crop, then show the uncropped outfit alongside it. The sliders pan only through available image area. A square image at minimum zoom has no spare area to pan.</p>
+<h2>Where to use this</h2><ul><li><a href="https://emoteresize.com/">Emote Resizer</a> — prepare channel-sized copies after you settle on the crop.</li><li><a href="https://pawmotif.com/">PawMotif</a> — check that ears and whiskers in a pet portrait stay inside the avatar.</li><li><a href="https://tryonswap.com/">TryOnSwap</a> — choose a detail from an outfit preview to pair with the full look.</li><li><a href="https://freeimagemerger.com/">Free Image Merger</a> — put the detail crop and the uncropped image side by side.</li></ul><p><small>Made by Winson. I operate the projects linked above. This worksheet runs in this page.</small></p></main><script>
+const el=id=>document.getElementById(id), canvas=el('board'), ctx=canvas.getContext('2d');
+const sample=document.createElement('canvas');sample.width=650;sample.height=520;
+const g=sample.getContext('2d');g.fillStyle='#d5ddca';g.fillRect(0,0,650,520);g.fillStyle='#bb7648';
+g.beginPath();g.moveTo(150,290);g.lineTo(135,42);g.lineTo(275,146);g.lineTo(394,146);g.lineTo(528,45);g.lineTo(504,285);g.ellipse(328,294,179,157,0,0,Math.PI);g.fill();
+g.fillStyle='#232820';for(const x of [244,410]){g.beginPath();g.arc(x,270,14,0,2*Math.PI);g.fill()}
+let source=sample,serial=0;
+function draw(){const w=source.naturalWidth||source.width,h=source.naturalHeight||source.height;
+ const scale=Math.max(480/w,480/h)*Number(el('zoom').value)/100;
+ const dw=w*scale,dh=h*scale,left=(480-dw)*(Number(el('xpos').value)+50)/100,top=(480-dh)*(Number(el('ypos').value)+50)/100;
+ ctx.clearRect(0,0,480,480);ctx.drawImage(source,left,top,dw,dh);
+ if(el('mask').checked){ctx.fillStyle='rgba(30,30,30,.66)';ctx.beginPath();ctx.rect(0,0,480,480);ctx.arc(240,240,240,0,Math.PI*2,true);ctx.fill('evenodd')}
+ el('status').textContent='Source '+w+' × '+h+' · crop covers '+Math.round(480/scale)+' source pixels per side.'}
+for(const id of ['xpos','ypos','zoom','mask'])el(id).oninput=draw;
+el('file').onchange=()=>{const f=el('file').files[0];if(!f)return;const ticket=++serial,img=new Image(),url=URL.createObjectURL(f);
+ img.onload=()=>{URL.revokeObjectURL(url);if(ticket===serial){source=img;draw()}};img.onerror=()=>{URL.revokeObjectURL(url);el('status').textContent='This image could not be opened.'};img.src=url};draw();
+</script></html>
