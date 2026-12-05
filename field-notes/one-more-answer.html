@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>One more answer changes the denominator</title>
+<style>*{box-sizing:border-box}body{max-width:48rem;margin:2rem auto;padding:0 1.2rem;color:#232820;background:#fbfaf4;font:17px/1.55 system-ui}h1{font: bold clamp(2rem,6vw,3.5rem)/1.07 Georgia,serif}h2{margin:1.4rem 0 .4rem;font-size:1.25rem}label{display:block;margin:.7rem 0}input,button,textarea,select{font:inherit;max-width:100%;padding:.32rem}textarea{width:100%}a{color:#15543e}output{display:block}canvas{width:min(100%,400px);height:auto;background:#f1eee2}article,fieldset{border:1px solid #a7b09f;padding:1rem;border-radius:.4rem}@media print{button,input[type=file],section.controls{display:none}body{margin:0}}</style>
+<main><h1>One more answer changes the denominator</h1><p>Suppose three of twelve players chose your answer. The rarity formula gives 75 points. What would change if a thirteenth player chose the same answer? What if they chose a different one? Use this as a small classroom experiment, or work the two fractions out on paper.</p>
+<label>Players who already answered <input id="total" type="number" min="1" max="1000000" step="1" value="12"></label>
+<label>Players who gave this answer <input id="same" type="number" min="1" max="1000000" step="1" value="3"></label>
+<output id="report" aria-live="polite"></output>
+<h2>Try the edge cases</h2><ol><li>Set both counts to one. One more matching answer keeps the score at zero. A different answer splits the group in half.</li><li>Try three matches out of twelve, then thirty out of one hundred and twenty. The starting share is identical. Write down why the next player has a smaller effect in the larger room.</li><li>Set the matching count equal to the total. Predict which branch can change the score before reading the table.</li></ol>
+<h2>What the calculation assumes</h2><p>Let <em>k</em> be matching answers and <em>n</em> all answers to the same prompt, including yours. Start from 100 × (1 − k/n). A match changes both counts. A different answer changes only the denominator. The same-answer change is −100(n − k)/(n(n + 1)); the different-answer change is +100k/(n(n + 1)).</p>
+<p>For the initial 3/12 example, 4/13 gives about 69.23 and 3/13 gives about 76.92. Switching the answer in the thirteenth slot creates a gap of 100/13 points between the two scenarios. That gap depends on room size alone. The probabilities of the two outcomes are a separate question.</p>
+<p>The counts are imaginary. This worksheet does not read a leaderboard or predict a score for any particular answer. It rounds the display to two decimal places; the underlying fractions are unchanged.</p>
+<h2>Where to use this</h2><ul><li><a href="https://streakdle.com/">Streakdle</a> — the homepage gives the rarity formula used here. Play a round or compare the written rule with the fractions in this worksheet.</li></ul><p><small>Made by Winson. I operate the projects linked above. This worksheet runs in this page.</small></p></main><script>
+const by=id=>document.getElementById(id);
+function score(k,n){return 100*(1-k/n)}
+function update(){const n=by('total').valueAsNumber,k=by('same').valueAsNumber,out=by('report');out.replaceChildren();
+if(!Number.isInteger(n)||!Number.isInteger(k)||n<1||n>1000000||k<1||k>n){out.textContent='Use whole numbers: at least one match, no more matches than players, and at most one million players.';return}
+const initial=score(k,n),rows=[['Current group',k,n],['Next answer matches',k+1,n+1],['Next answer differs',k,n+1]];
+const table=document.createElement('table'),caption=table.createCaption();caption.textContent='Two possible answers from one new player';const header=table.createTHead().insertRow();
+for(const label of ['Group','Share','Points','Change']){const h=document.createElement('th');h.scope='col';h.textContent=label;header.append(h)}
+const body=table.createTBody();for(const [label,matched,count] of rows){const row=body.insertRow();const current=score(matched,count),change=current-initial;for(const value of [label,matched+'/'+count,current.toFixed(2),(change>0?'+':'')+change.toFixed(2)])row.insertCell().textContent=value}out.append(table)}
+by('total').oninput=update;by('same').oninput=update;update();
+</script></html>
