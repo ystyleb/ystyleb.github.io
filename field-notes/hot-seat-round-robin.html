@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A fair turn on one screen</title>
+<style>*{box-sizing:border-box}body{max-width:48rem;margin:2rem auto;padding:0 1.2rem;color:#232820;background:#fbfaf4;font:17px/1.55 system-ui}h1{font: bold clamp(2rem,6vw,3.5rem)/1.07 Georgia,serif}h2{margin:1.4rem 0 .4rem;font-size:1.25rem}label{display:block;margin:.7rem 0}input,button,textarea,select{font:inherit;max-width:100%;padding:.32rem}textarea{width:100%}a{color:#15543e}output{display:block}canvas{width:min(100%,400px);height:auto;background:#f1eee2}article,fieldset{border:1px solid #a7b09f;padding:1rem;border-radius:.4rem}@media print{button,input[type=file],section.controls{display:none}body{margin:0}}</style>
+<main><h1>A fair turn on one screen</h1><p>Generate a round-robin playtest schedule for two to eight people. Everyone meets everyone once. Each pair swaps the controls halfway through its turn; an odd player count creates a rest slot.</p>
+<label>One player per line <textarea id="names" rows="5">Alex
+Blair
+Cameron
+Dee</textarea></label>
+<label>Minutes per player in a pair <input id="minutes" type="number" min="1" max="30" value="2"></label>
+<output id="count" aria-live="polite"></output><div id="draw"></div><button id="print">Print the schedule</button>
+<h2>Use the observer's turn</h2><p>With a single screen, play the listed pairs in sequence. One person controls the game while the other notes one moment of uncertainty. Swap halfway through and use the same question. At the end, compare where people hesitated. With an odd group, the resting player can keep time.</p>
+<h2>Where to use this</h2><ul><li><a href="https://streakdle.com/">Streakdle</a> — swap who enters the answer and who reads the next prompt.</li><li><a href="https://playdezombifier.com/">Zombie Arcade Online</a> — use the embedded CurbHorde game for a turn with the controls and a turn observing.</li></ul><p><small>Made by Winson. I operate the projects linked above. This worksheet runs in this page.</small></p></main><script>
+const by=id=>document.getElementById(id);
+function pairs(names){const cycle=names.slice();if(cycle.length%2)cycle.push(null);const rounds=[];
+for(let r=0;r<cycle.length-1;r++){const row=[];for(let i=0;i<cycle.length/2;i++)row.push([cycle[i],cycle[cycle.length-1-i]]);rounds.push(row);cycle.splice(1,0,cycle.pop())}return rounds}
+function change(){const names=by('names').value.split('\n').map(x=>x.trim()).filter(Boolean),mins=Number(by('minutes').value);by('draw').replaceChildren();
+if(names.length<2||names.length>8||new Set(names).size!==names.length||!Number.isInteger(mins)||mins<1||mins>30){by('count').textContent='Use 2–8 distinct names and 1–30 whole minutes.';return}
+const games=names.length*(names.length-1)/2;by('count').textContent=games+' pairs · '+(games*2*mins)+' minutes on one screen, excluding setup and breaks.';
+for(const [r,rows] of pairs(names).entries()){const h=document.createElement('h2');h.textContent='Round '+(r+1);by('draw').append(h);const list=document.createElement('ul');
+for(const [a,b] of rows){const li=document.createElement('li');li.textContent=a&&b?a+' and '+b+' · swap after '+mins+' min':(a||b)+' rests';list.append(li)}by('draw').append(list)}}
+by('names').oninput=change;by('minutes').oninput=change;by('print').onclick=()=>window.print();change();
+</script></html>
