@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Does this image carry a colour profile?</title>
+<style>body{max-width:46rem;margin:3rem auto;padding:0 1rem;font:17px/1.55 system-ui;color:#182636}fieldset,pre{padding:1rem;border:1px solid #a9bbc9;border-radius:6px}pre{white-space:pre-wrap;background:#f1f5f6}button,input{font:inherit}a{color:#164993}</style>
+<main><h1>Does this image carry a colour profile?</h1><p>When two versions of a picture look different, start with a smaller question: did the source carry colour information that the export might have dropped? Inspect a PNG or JPEG on your device, then compare it with the export. This page reads file headers locally.</p>
+<fieldset><legend>Inspect a file</legend><label>PNG or JPEG <input id="file" type="file" accept="image/jpeg,image/png"></label><p><button id="demo">Try a sample PNG</button></p></fieldset><pre id="out" role="status">Choose a file or try the sample.</pre>
+<h2>Reading the results</h2><p>PNG can mark an image as standard sRGB or carry an embedded ICC profile. JPEG can split its ICC profile across several application segments. A missing marker leaves the source colour space unspecified by this check. This inspector inventories markers. It does not decode or authenticate a profile, measure a display, inspect JPEG EXIF colour hints, or tell whether the pixels were converted correctly.</p><p>An alpha-capable PNG can still be completely opaque. A transparency chunk records another way PNG stores transparency. Look at the image on both a light and a dark background to judge its edges.</p>
+<h2>Try a real comparison</h2><ul>
+<li>With <a href="https://emoteresize.com/">Emote Resizer</a>, compare the source PNG and a small emote export. Check what happened to alpha capability as well as colour markers.</li>
+<li>For a garment photograph used with <a href="https://tryonswap.com/">TryOnSwap</a>, check the original and the copy prepared for upload before attributing a colour change to the preview.</li>
+<li>For a <a href="https://pawmotif.com/">PawMotif</a> pet portrait, compare the original camera image and the edited reference. Keep the original when comparing fur colour.</li>
+<li>Before combining pictures with <a href="https://freeimagemerger.com/">Free Image Merger</a>, compare the markers in each source when they appear inconsistent side by side.</li>
+<li>When preparing a photo for <a href="https://makeitrap.com/">Make It Rap</a>, compare the camera JPEG and your resized copy if the portrait already looks different before generating a clip.</li></ul>
+<p>By Winson. I operate the linked projects. This field note is an independent local check you can use with any PNG or JPEG.</p></main>
+<script>
+function inspect(bytes){
+ const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),n=bytes.length;
+ const str=(p,len)=>String.fromCharCode(...bytes.subarray(p,p+len));
+ if(n>=8&&bytes[0]===137&&str(1,3)==='PNG'&&v.getUint32(4)===0x0d0a1a0a){
+  let p=8,w,h,t,icc=false,srgb=false,trns=false,end=false;
+  while(p+12<=n){const len=v.getUint32(p),tag=str(p+4,4);if(len>n-p-12)throw Error('Incomplete PNG chunk.');
+   if(tag==='IHDR'&&len===13){w=v.getUint32(p+8);h=v.getUint32(p+12);t=bytes[p+17];}
+   if(tag==='iCCP')icc=true;if(tag==='sRGB')srgb=true;if(tag==='tRNS')trns=true;p+=len+12;if(tag==='IEND'){end=true;break;}}
+  if(!end||!w||!h)throw Error('Missing PNG header or end marker.');
+  return ['PNG · '+w+' × '+h,'Embedded ICC marker: '+(icc?'present':'absent'),'Standard sRGB marker: '+(srgb?'present':'absent'),'Alpha channel in colour type: '+([4,6].includes(t)?'yes':'no'),'Transparency chunk: '+(trns?'present':'absent')].join('\n');
+ }
+ if(n>=2&&v.getUint16(0)===0xffd8){
+  let p=2,total=0,invalid=false,scanned=false;const seq=new Set();
+  while(p<n){if(bytes[p++]!==255)throw Error('Unexpected JPEG marker.');while(p<n&&bytes[p]===255)p++;if(p>=n)break;
+   const m=bytes[p++];if(m===0xda||m===0xd9){scanned=true;break;}if(m===1||(m>=0xd0&&m<=0xd7))continue;
+   if(p+2>n)throw Error('Incomplete JPEG marker.');const len=v.getUint16(p);if(len<2||p+len>n)throw Error('Incomplete JPEG segment.');
+   if(m===0xe2&&len>=16&&str(p+2,12)==='ICC_PROFILE\0'){const i=bytes[p+14],k=bytes[p+15];if(!i||!k||i>k||(total&&total!==k)||seq.has(i))invalid=true;seq.add(i);total=k;}
+   p+=len;
+  }
+  if(!scanned)throw Error('Incomplete JPEG headers.');
+  return 'JPEG · before first image scan\nICC segments: '+(seq.size?(invalid||seq.size!==total?'incomplete or inconsistent':'complete numbered set')+' ('+seq.size+' unique of '+total+')':'none found')+'\nJPEG has no alpha channel.';
+ }
+ throw Error('Choose a PNG or JPEG file.');
+}
+const out=document.getElementById('out'),input=document.getElementById('file');
+input.onchange=async()=>{const f=input.files[0];if(!f)return;try{if(f.size>32*1024*1024)throw Error('Please use an image under 32 MiB.');out.textContent=inspect(new Uint8Array(await f.arrayBuffer()));}catch(e){out.textContent=e.message;}};
+document.getElementById('demo').onclick=()=>{const c=document.createElement('canvas');c.width=3;c.height=2;const g=c.getContext('2d');g.fillStyle='#cf7121';g.fillRect(0,0,2,2);out.textContent=inspect(Uint8Array.from(atob(c.toDataURL('image/png').split(',')[1]),v=>v.charCodeAt(0)));};
+</script></html>
