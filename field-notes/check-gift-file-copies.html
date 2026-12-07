@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Did the same gift file arrive?</title>
+<style>
+body{font:18px/1.6 system-ui;color:#192f2a;background:#f7f4ec;max-width:48rem;margin:auto;padding:1rem 1.4rem 4rem}h1,h2{line-height:1.15}label{display:block;font-weight:650;margin:1rem 0 .3rem}button,input{font:inherit;max-width:100%}button{padding:.4rem .85rem;cursor:pointer}output{display:block;padding:.8rem;background:white;overflow-wrap:anywhere}a{color:#155e57}fieldset{margin:1rem 0;padding:1rem;border:1px solid #849a8c}code{overflow-wrap:anywhere}
+</style></head><body><main>
+<p>Workshop notes by Winson</p><h1>Did the same gift file arrive?</h1>
+<p>Compare a master file with the copy downloaded at the other end. A chat app can recompress an image without changing its filename. Renaming an untouched file does the opposite. This check compares the bytes and works even when the filenames differ.</p>
+<fieldset><legend>Compare two local copies</legend>
+<label for="master">Original on your device</label><input type="file" id="master">
+<label for="copy">Copy received or downloaded</label><input type="file" id="copy">
+<p><button id="compare">Compare files</button> <button id="example">Run the line-ending example</button></p><output id="result" aria-live="polite">Choose two files or run the example.</output></fieldset>
+<h2>Try the line-ending example</h2><p>Both three-letter messages read “abc”. In the second message a line feed follows the c. Their lengths are three and four bytes. The two digests differ even though the lettering looks the same. Select the same file in both fields to see a matching pair.</p>
+<h2>A handoff that preserves the master</h2><ol><li>Keep the original file before sending it. The recipient downloads the attachment and returns a copy, or compares its SHA-256 digest with yours on a separate channel.</li><li>When the digests differ, check whether the sender chose a photo preview or a file attachment. Send the original as a file and repeat the comparison.</li><li>A mismatch can be intentional after cropping, re-encoding or editing. Save that version separately. A digest alone cannot identify the author, judge quality or recover the original.</li></ol>
+<h2>Which file should you keep?</h2>
+<p>I operate these projects. In an <a href="https://emoteresize.com/">emote resizing</a> workflow, compare the final upload-sized image to another copy of that same size. For a <a href="https://freeimagemerger.com/">merged image</a>, compare the completed composition. Comparing it to one of the inputs will always test the wrong pair.</p>
+<p>For a <a href="https://pawmotif.com/">pet portrait</a> destined for a print shop, compare the purchased print file to the shop’s received file. For a <a href="https://tryonswap.com/">clothing preview</a>, compare the selected look with the exact file a collaborator receives. A thumbnail is a different file.</p>
+<p>When sharing a <a href="https://songifted.com/">personalized song</a>, compare an audio file with its transferred copy. A streaming link has no local bytes to select here. For a <a href="https://friendadventcalendar.app/">letter countdown</a>, this also works with a text-file copy of your own draft before handing it to a co-writer. Keep sealed letters and invitation URLs private.</p>
+<p>This page reads files in your browser and sends no file or digest to a server. Each file is limited to 64 MiB to keep memory use predictable. For larger files use <code>shasum -a 256 "filename"</code> on macOS, or <code>Get-FileHash -Algorithm SHA256 -LiteralPath "filename"</code> in Windows PowerShell. Compare every hexadecimal character.</p>
+</main><script>
+const original=document.querySelector('#master'), received=document.querySelector('#copy'), result=document.querySelector('#result');
+const check=document.querySelector('#compare'), demo=document.querySelector('#example');
+const cap=64*1024*1024;
+async function hash(blob){
+  const bits=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
+  return Array.from(new Uint8Array(bits),n=>n.toString(16).padStart(2,'0')).join('');
+}
+async function compare(a,b){
+  if(!a||!b){result.textContent='Choose both files first.';return}
+  if(a.size>cap||b.size>cap){result.textContent='Use the command below for files larger than 64 MiB.';return}
+  check.disabled=demo.disabled=true;
+  try{
+    const x=await hash(a),y=await hash(b);
+    result.replaceChildren();
+    for(const line of [x===y?'The SHA-256 digests match.':'The SHA-256 digests differ.','Original · '+a.size+' bytes · '+x,'Copy · '+b.size+' bytes · '+y]){
+      const part=document.createElement('div');part.textContent=line;result.append(part);
+    }
+  }catch{result.textContent='The browser could not read or hash a file. Try the local command below.'}
+  finally{check.disabled=demo.disabled=false}
+}
+check.onclick=()=>compare(original.files[0],received.files[0]);
+demo.onclick=()=>compare(new Blob(['abc']),new Blob(['abc\n']));
+</script></body></html>
