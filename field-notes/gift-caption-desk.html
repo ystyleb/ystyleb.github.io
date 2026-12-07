@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Time captions for a personal recording</title><style>body{font:17px/1.55 system-ui;max-width:50rem;margin:auto;padding:1.5rem;background:#f8f5ee;color:#202e39}h1{line-height:1.1}video{display:block;width:100%;max-height:19rem;background:#192b33;margin:1rem 0} textarea,input,button{font:inherit}textarea{width:96%;min-height:4rem}button{padding:.4rem .8rem;margin:.2rem}output{display:block;min-height:1.8rem}li{padding:.2rem}a{color:#005e67}</style>
+<main><p>Winson’s gift workshop</p><h1>Time captions for a personal recording</h1><p>A name whispered at the beginning of a song or a joke delivered quickly can be hard to catch. Write one short caption at a time, play the recording and mark the start and end of the line. Download a WebVTT sidecar for a player or editor that accepts caption files.</p>
+<label>Open a local audio or video file <input type="file" accept="audio/*,video/*" id="file"></label>
+<video controls playsinline id="player" aria-label="Local recording"></video>
+<label for="line">Caption text</label><textarea id="line" placeholder="Type the words as they are heard."></textarea>
+<p><button id="start">Mark start</button><button id="end">Mark end and add line</button><button id="undo">Undo last line</button></p><output id="status" aria-live="polite">Select a recording, or try the two-line example below.</output><ol id="cues"></ol>
+<p><button id="example">Load example captions</button><button id="download">Download .vtt</button></p>
+<h2>Make a readable line</h2><p>Replay a cue with the screen muted. Can you read the whole line before it disappears? Split long lines at a phrase boundary and leave the next speaker’s words for the next cue. Identify a speaker by name when two voices would otherwise be ambiguous. The example uses invented words and a pause between the cues.</p>
+<h2>Which recording to use</h2><p>I operate <a href="https://songifted.com/">Songifted</a> and <a href="https://makeitrap.com/">Make It Rap</a>. For a song gift, use the final recording you plan to send. In a rap clip, time a punchline from the final rendered video so its opening silence is accounted for. For a <a href="https://friendadventcalendar.app/">Friend Advent Calendar</a> letter, you can separately record yourself reading your own message, then caption that recording here.</p><p>Files are opened locally. This tool saves captions separately from the recording. Import both into your playback or editing software to view the captions together. Reloading the page clears your work.</p></main>
+<script>
+const el=id=>document.getElementById(id), player=el('player'), status=el('status');
+let list=[],from=null,url='';
+const time=seconds=>{const ms=Math.round(seconds*1000);return [Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':')+'.'+String(ms%1000).padStart(3,'0')};
+function render(){const box=el('cues');box.replaceChildren();for(const c of list){const li=document.createElement('li');li.textContent=time(c.a)+' – '+time(c.b)+' · '+c.text;box.appendChild(li)}}
+function validMedia(){if(!url||player.readyState<1){status.textContent='Open a playable local recording first.';return false}return true}
+el('file').onchange=e=>{const f=e.target.files[0];if(!f)return;if(list.length&&!confirm('Start a new caption list for this recording?')){e.target.value='';return}
+ if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);player.src=url;from=null;list=[];render();status.textContent='Play or seek to the beginning of the first line.'};
+el('start').onclick=()=>{if(!validMedia())return;const a=player.currentTime;if(list.length&&a<list[list.length-1].b){status.textContent='Move beyond the end of the previous cue.';return}from=a;status.textContent='Start marked at '+time(a)+'. Play or seek to the end.'};
+el('end').onclick=()=>{if(!validMedia())return;const text=el('line').value.trim().replace(/\s+/g,' ');
+ if(from===null||!text||Math.round(player.currentTime*1000)<=Math.round(from*1000)){status.textContent='Enter words, mark a start and move forward before marking the end.';return}
+ list.push({a:from,b:player.currentTime,text});from=null;el('line').value='';render();status.textContent='Caption added.'};
+el('undo').onclick=()=>{const last=list.pop();from=null;if(last)el('line').value=last.text;render();status.textContent=last?'Last cue removed. Its words are ready to edit.':'No cue to remove.'};
+el('example').onclick=()=>{if(list.length&&!confirm('Replace existing captions with the example?'))return;
+ list=[{a:0.45,b:2.6,text:'Maya: Remember the blue umbrella?'},{a:3.05,b:6.18,text:'Leo: We carried it home in the sunshine.'}];from=null;render();status.textContent='Two example cues ready to download.'};
+el('download').onclick=()=>{if(!list.length){status.textContent='Add at least one caption.';return}
+ const safe=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const vtt='WEBVTT\n\n'+list.map(c=>time(c.a)+' --> '+time(c.b)+'\n'+safe(c.text)+'\n').join('\n');
+ const link=document.createElement('a'),object=URL.createObjectURL(new Blob([vtt],{type:'text/vtt;charset=utf-8'}));link.href=object;link.download='gift-captions.vtt';link.click();setTimeout(()=>URL.revokeObjectURL(object),30000);status.textContent='Caption file prepared.'};
+</script></html>
