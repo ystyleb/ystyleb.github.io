@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Which colours occupy the image?</title>
+<style>*{box-sizing:border-box}body{font:17px/1.55 system-ui;margin:2rem auto;max-width:48rem;padding:0 1rem;color:#202831}h1{line-height:1.05;font-size:clamp(2rem,6vw,3.5rem)}section{background:#f3f5ef;padding:1.1rem;border-radius:.5rem;margin:1rem 0}button,input{font:inherit;max-width:100%}canvas{max-width:100%;max-height:190px;border:1px solid #778;image-rendering:pixelated}th,td{padding:.3rem .6rem;text-align:left}table{border-collapse:collapse}td{border-top:1px solid #c4c4c4}a{color:#174b71}.sw{display:inline-block;width:1rem;height:1rem;vertical-align:middle;border:1px solid #444;margin-right:.4rem}</style>
+<main><h1>Which colours occupy the image?</h1><p>Two images may share an accent colour but use it in very different proportions. This local inspector estimates the share of each coarse RGB colour group so you can compare an original with its export.</p>
+<section><h2>Inspect a sample</h2><p><label>Select a PNG, JPEG or WebP <input type="file" accept="image/png,image/jpeg,image/webp" id="file"></label></p><button id="example">Load four-pixel example</button><p><canvas id="view" width="4" height="1" aria-label="Image sample"></canvas></p><output aria-live="polite" id="summary"></output><table><thead><tr><th>RGB bucket centre</th><th>Alpha-weighted share</th></tr></thead><tbody id="rows"></tbody></table></section>
+<h2>Read the colours</h2><p>In the example, two red pixels and one blue pixel carry all the weight. The transparent fourth pixel carries none. The table should show about 66.7% red and 33.3% blue. The swatch is the centre of a bucket and may differ from any individual pixel.</p><p>For a large image we sample a copy with its longest edge reduced to 512 pixels, retaining the aspect ratio. Each RGB channel is split into eight equal ranges. A pixel with half opacity contributes roughly half the weight of an opaque one. Only the eight heaviest buckets are shown; the total beneath the preview describes all counted pixels. Resampling and colour profiles can change the result. This measures area, not perceived contrast, accessibility or colour accuracy.</p>
+<h2>Four comparison exercises</h2><p>I’m Winson, and I operate the sites used in these exercises. Use images you have permission to inspect.</p><ul>
+<li>Prepare two sizes of the same chat icon with <a href="https://emoteresize.com/">Emote Resizer</a>. Compare whether a tiny badge still reserves enough coloured area for the expression.</li>
+<li>Use a reference garment and an outfit concept from <a href="https://tryonswap.com/">TryOnSwap</a>. Crop both to the garment first so background area does not dominate the comparison.</li>
+<li>Compare a pet reference with a stylized portrait from <a href="https://pawmotif.com/">PawMotif</a>. Look for a shift in the largest background bucket before judging the coat colours.</li>
+<li>Assemble two equal panels in <a href="https://freeimagemerger.com/">Free Image Merger</a>. If one hue dominates the composite, check the panel sizes and borders before re-editing the sources.</li></ul></main>
+<script>
+const el=id=>document.getElementById(id), canvas=el('view'), ctx=canvas.getContext('2d',{willReadFrequently:true});let sequence=0;
+function report(){
+ const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data, groups=new Map();let total=0;
+ for(let i=0;i<pixels.length;i+=4){const alpha=pixels[i+3];if(!alpha)continue;
+ const bucket=[pixels[i],pixels[i+1],pixels[i+2]].map(v=>(Math.floor(v/32)*32+16).toString(16).padStart(2,'0')).join('');
+ groups.set(bucket,(groups.get(bucket)||0)+alpha);total+=alpha;}
+ el('rows').replaceChildren();
+ for(const [key,val] of [...groups].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,8)){
+ const row=el('rows').insertRow(),cell=row.insertCell(),sw=document.createElement('span');sw.className='sw';sw.style.backgroundColor='#'+key;cell.append(sw,'#'+key);
+ row.insertCell().textContent=(100*val/total).toFixed(1)+'%';}
+ el('summary').textContent=canvas.width+' × '+canvas.height+' sampled pixels; '+groups.size+' occupied buckets; '+(total/255).toFixed(1)+' opaque-equivalent pixels.';
+}
+function example(){sequence++;el('file').value='';canvas.width=4;canvas.height=1;canvas.style.width='180px';ctx.fillStyle='red';ctx.fillRect(0,0,2,1);ctx.fillStyle='blue';ctx.fillRect(2,0,1,1);report();}
+el('example').onclick=example;
+el('file').onchange=async e=>{const file=e.target.files[0];if(!file)return;const run=++sequence;let bitmap;
+ try{bitmap=await createImageBitmap(file);if(run!==sequence)return;const scale=Math.min(1,512/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.style.width='auto';ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);report();}
+ catch{if(run===sequence){ctx.clearRect(0,0,canvas.width,canvas.height);el('rows').replaceChildren();el('summary').textContent='Could not decode this image. Try a PNG, JPEG or WebP.'}}finally{bitmap?.close();}};
+example();</script></html>
