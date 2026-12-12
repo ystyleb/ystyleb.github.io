@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mystery Tiles • A group photo game</title>
+<style>
+body{background:#faf5df;color:#172e34;font:17px/1.5 system-ui;margin:auto;max-width:970px;padding:4vw}b,output{font-weight:750}h1{font: bold clamp(44px,8vw,86px)/1 Georgia;letter-spacing:-.05em;margin:14px 0}main{display:grid;grid-template-columns:3fr 2fr;gap:28px;align-items:start}section{max-width:70ch}a{color:#005e58}li{margin-bottom:11px}#board{background:#142d37 center/contain no-repeat;display:grid;grid-template-columns:repeat(4,1fr);aspect-ratio:1;border:6px solid #142d37;border-radius:14px;overflow:hidden}button,label{display:inline-block;background:#14323a;color:white;border:0;padding:12px;border-radius:6px;font:inherit;cursor:pointer;margin:3px 0}#board button{font:bold 26px Georgia;color:#122d34;background:#ffb98c;border:2px solid #142d37;margin:0;padding:0}#board button:nth-child(3n){background:#99dcca}#board button:disabled{opacity:0;cursor:auto}button:focus-visible,label:focus-within{outline:4px solid #8650cc;outline-offset:-5px}button:hover{filter:brightness(.9)}input{width:1px;clip-path:inset(100%);position:absolute}output{display:block;margin:12px 0}aside{border-top:2px solid}small{letter-spacing:.15em;font-weight:bold}h2{font: bold 28px Georgia}@media(max-width:700px){main{display:block}aside{margin-top:16px}}
+</style>
+<small>WINSON / LIVING ROOM GAMES</small><h1>Mystery Tiles</h1>
+<p>Can your team name the picture before the last square opens? Pick a number to peel back one tile. Start with the sample or choose a picture everyone has agreed to share.</p>
+<main><div><div id="board" aria-label="Picture hidden behind sixteen numbered tiles"></div><output aria-live="polite"></output><button id="next">Random tile</button> <button id="undo">Undo</button> <button id="all">Reveal</button> <button id="reset">Cover again</button></div>
+<aside><h2>Host a round</h2><p>Take turns choosing one tile and making one guess. On the first correct guess, note the number of covered tiles as your team score. Then reveal the rest. Beat that score with the next photo.</p>
+<label>Choose a picture<input type="file" accept="image/jpeg,image/png,image/webp"></label> <button id="sample">Use sample</button><p id="message" role="status">The sample shows a familiar object. Try tiles 6 and 7 first.</p><p>Choose JPG, PNG or WebP up to 10 MB. Square pictures work best. This page keeps the photo in your browser. Use Sample to clear it. The tiles are a game, not a privacy filter.</p></aside></main>
+<section><h2>Make it personal</h2><p>I’m Winson. I run the sites below. They’re optional starting points for other rounds. Opening them takes you to a separate service with its own terms.</p>
+<ul><li><b>Chat archaeology.</b> Pick a group icon from your own <a href="https://emoteresize.com/">emote exports</a>. Who remembers the phrase that started it?</li>
+<li><b>Two places, one day.</b> <a href="https://freeimagemerger.com/">Join two snapshots</a> from a trip. Ask players to name both stops.</li>
+<li><b>Costume detective.</b> Use a consenting model’s <a href="https://tryonswap.com/">outfit preview</a>. Guess the occasion before revealing the accessories.</li>
+<li><b>Birthday encore.</b> Hide a photograph of the memory that inspired a <a href="https://songifted.com/">personal birthday song</a>. Play the song separately once the group guesses.</li>
+<li><b>Finish the rhyme.</b> Choose a still from your <a href="https://makeitrap.com/">rap clip</a>. Give the first word of a rhyme and listen for the ending.</li>
+<li><b>Word sprint.</b> After a warm-up on <a href="https://streakdle.com/">Streakdle</a>, name an unusual object that could appear in a covered tile. Award a bonus if the guess is unique and correct.</li>
+<li><b>December ritual.</b> Pair a photo with the day’s <a href="https://friendadventcalendar.app/">advent letter</a>. Use a public clue and keep the letter private.</li></ul></section>
+<script>
+const el=s=>document.querySelector(s),board=el('#board'),tiles=[],steps=[];
+let fileURL='',generation=0;
+function paint(){tiles.forEach((b,i)=>b.disabled=steps.includes(i));el('output').textContent=(16-steps.length)+' covered · '+steps.length+' open';el('#undo').disabled=!steps.length;el('#next').disabled=el('#all').disabled=steps.length===16}
+function openOne(i){if(!steps.includes(i))steps.push(i);paint()}
+for(let i=0;i<16;i++){let b=document.createElement('button');b.textContent=i+1;b.onclick=()=>openOne(i);board.append(b);tiles.push(b)}
+el('#next').onclick=()=>{let a=tiles.filter(b=>!b.disabled);a[Math.floor(Math.random()*a.length)].click()};
+el('#undo').onclick=()=>{steps.pop();paint()};
+el('#all').onclick=()=>{tiles.forEach((b,i)=>openOne(i))};
+function cover(){steps.length=0;paint()}el('#reset').onclick=cover;
+function change(url,msg){if(fileURL)URL.revokeObjectURL(fileURL);fileURL=url;board.style.backgroundImage='url("'+(url||demo)+'")';el('#message').textContent=msg;cover()}
+const demo='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#8ad2cb"/><circle cx="200" cy="200" r="173" fill="#ffe7aa"/><ellipse cx="201" cy="313" rx="124" ry="16" fill="#eaba75"/><path d="M245 168Q365 135 305 225L265 241M132 114Q88 92 143 65M188 114Q143 85 193 54M238 114Q193 81 246 67" fill="none" stroke="#153641" stroke-width="13" stroke-linecap="round"/><path d="M83 146H280Q285 307 185 307T83 146" fill="#ed7351" stroke="#153641" stroke-width="10"/><ellipse cx="181" cy="146" rx="98" ry="21" fill="#613224" stroke="#153641" stroke-width="9"/><path d="M118 190Q124 235 145 249" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/></svg>');
+el('#sample').onclick=()=>{generation++;change('','Sample loaded. Try tiles 6 and 7 first.')};el('#sample').click();
+el('input').onchange=e=>{const f=e.target.files[0];if(!f)return;e.target.value='';const g=++generation;if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>10000000){el('#message').textContent='Choose a supported image up to 10 MB.';return}let url=URL.createObjectURL(f),img=new Image();img.onload=()=>g===generation?change(url,'Picture ready. Pick a tile.'):URL.revokeObjectURL(url);img.onerror=()=>{URL.revokeObjectURL(url);if(g===generation)el('#message').textContent='Could not read this image.'};img.src=url}
+</script></html>
