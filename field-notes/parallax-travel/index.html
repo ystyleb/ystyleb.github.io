@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parallax travel calculator · Winson’s field notes</title>
+<style>
+body{margin:6vh auto;padding:0 5%;max-width:720px;color:#e3ebf8;background:#111927;font:17px/1.58 system-ui}h1{line-height:1.15;font-size:clamp(32px,6vw,54px);letter-spacing:-.04em}a,small,output{color:#9ce3cf}input{width:100%;accent-color:#9ce3cf}table{width:100%;text-align:left;border-collapse:collapse}td,th{padding:12px 3px;border-bottom:1px solid #435064}small{letter-spacing:.15em}footer{margin-top:45px;font-size:15px}
+</style>
+<small>WINSON / GAME ART NOTES</small>
+<h1>How far should the skyline move?</h1>
+<p>Scrub the camera distance to compare three layers. The numbers describe a camera moving right with no zoom, no automatic scrolling and no repeats. A scale of 1 means the layer moves left by the full distance on screen.</p>
+<label for="travel">Camera travel · <output id="reading">640 px</output></label>
+<input id="travel" type="range" min="0" max="2400" step="20" value="640">
+<table><thead><tr><th>Layer</th><th>Scale</th><th>Leftward travel</th></tr></thead>
+<tbody><tr><td>Skyline</td><td>0.15</td><td>96 px</td></tr>
+<tr><td>Rooftops</td><td>0.55</td><td>352 px</td></tr>
+<tr><td>Walkway</td><td>1.00</td><td>640 px</td></tr></tbody></table>
+<h2>Check the seam</h2>
+<p>Pick a distinct roof edge. At 640 px of travel it should slide 352 px to the left. If it jumps, isolate that layer, check the texture width against the horizontal repeat interval at its actual scale, and test both directions. A wide transparent margin can look like a pause at each repeat.</p>
+<p>These ratios are starting points. If a nearby post seems glued to a distant roof, widen the gap between their scales before changing the artwork.</p>
+<footer>By Winson. For an example you can open in Godot 4, download Outer Gate from my project <a href="https://scenloop.com/">Scenloop</a>. The example has its own settings.</footer>
+<script>
+const slider=document.querySelector('#travel')
+slider.oninput=()=>{
+ document.querySelector('#reading').value=slider.value+' px'
+ for(const row of document.querySelectorAll('tbody tr'))row.cells[2].textContent=Math.round(Number(row.cells[1].textContent)*slider.value)+' px'
+}
+</script></html>
